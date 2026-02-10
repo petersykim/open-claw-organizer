@@ -16,6 +16,22 @@ Started: 2026-02-09T21:02:00-06:00
 
 ---
 
+## 2026-02-10 04:30 - Story: Create Convex queries and mutations for Scheduled Tasks
+- Created convex/scheduledTasks.ts with 6 functions:
+  - getScheduledTasks(limit, cursor?, status?, startDate?, endDate?) - paginated query with status filter and date range
+  - getTasksByStatus(status, limit) - query filtered by status
+  - getUpcomingTasks(limit, hoursAhead?) - get pending tasks scheduled for future
+  - createScheduledTask(args) - mutation to create scheduled task
+  - updateScheduledTask(id, args) - mutation with status changes and updatedAt
+  - deleteScheduledTask(id) - hard delete mutation
+- Created comprehensive tests in convex/__tests__/scheduledTasks.test.ts (55 tests)
+- All 55 scheduled task tests pass, typecheck passes
+- Uses same stub pattern as activities.ts with __definition validators
+- **Files changed:** convex/scheduledTasks.ts, convex/__tests__/scheduledTasks.test.ts
+- **Learnings:** Convex mutation handlers validate status values and date ranges; stub pattern works well for testing without _generated types
+
+---
+
 ## 2026-02-09 22:08 - US-005: Create Convex queries and mutations for Activity Feed
 - Created convex/activities.ts with 4 functions:
   - getRecentActivities(limit, cursor?) - paginated query with descending timestamp order
