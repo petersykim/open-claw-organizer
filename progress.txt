@@ -16,6 +16,20 @@ Started: 2026-02-09T21:02:00-06:00
 
 ---
 
+## 2026-02-09 22:08 - US-005: Create Convex queries and mutations for Activity Feed
+- Created convex/activities.ts with 4 functions:
+  - getRecentActivities(limit, cursor?) - paginated query with descending timestamp order
+  - getActivitiesByType(actionType, limit) - filtered query by action type
+  - createActivity(args) - mutation with auto-generated createdAt and optional timestamp
+  - deleteActivity(id) - hard delete mutation
+- Created comprehensive tests in convex/__tests__/activities.test.ts (31 tests)
+- Tests validate function structure, arguments, return types, and data patterns
+- Used stub implementation pattern without Convex _generated/ types (requires login)
+- All 92 tests pass, typecheck passes
+- **Files changed:** convex/activities.ts, convex/__tests__/activities.test.ts
+- **Learnings:** Convex functions can be created as stubs before _generated types are available; __definition property pattern allows testing function validators without execution
+---
+
 ## 2026-02-09 21:05 - US-001: Initialize NextJS project with Convex
 - Created NextJS project with TypeScript, Tailwind, ESLint
 - Installed and configured Convex
