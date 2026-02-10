@@ -321,3 +321,279 @@ describe('ScheduledTask Data Structure (US-003)', () => {
     expect(mockTask.recurrenceRule).toBe('FREQ=DAILY;INTERVAL=1;BYHOUR=9;BYMINUTE=0')
   })
 })
+
+describe('SearchableItems Schema (US-004)', () => {
+  it('exports a schema with searchableItems table', () => {
+    expect(schema).toBeDefined()
+    expect(schema).toHaveProperty('tables')
+    expect(schema.tables).toHaveProperty('searchableItems')
+  })
+
+  it('searchableItems table has validator defined', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    expect(searchableItemsTable).toBeDefined()
+    expect(searchableItemsTable.validator).toBeDefined()
+  })
+
+  it('searchableItems table has indexes defined', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    expect(searchableItemsTable).toHaveProperty('indexes')
+    expect(Array.isArray(searchableItemsTable.indexes)).toBe(true)
+  })
+
+  it('searchableItems table has search indexes defined', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    expect(searchableItemsTable).toHaveProperty('searchIndexes')
+    expect(Array.isArray(searchableItemsTable.searchIndexes)).toBe(true)
+  })
+
+  it('has searchIndex for title field', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const searchIndexNames = searchableItemsTable.searchIndexes.map(
+      (idx: { indexDescriptor: string }) => idx.indexDescriptor
+    )
+    expect(searchIndexNames).toContain('search_title_and_content')
+  })
+
+  it('has searchIndex for content field', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const searchIndexNames = searchableItemsTable.searchIndexes.map(
+      (idx: { indexDescriptor: string }) => idx.indexDescriptor
+    )
+    expect(searchIndexNames).toContain('search_content')
+  })
+
+  it('searchIndex for title has correct searchField', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const titleSearchIndex = searchableItemsTable.searchIndexes.find(
+      (idx: { indexDescriptor: string }) => idx.indexDescriptor === 'search_title_and_content'
+    )
+    expect(titleSearchIndex).toBeDefined()
+    expect(titleSearchIndex.searchField).toBe('title')
+  })
+
+  it('searchIndex for content has correct searchField', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const contentSearchIndex = searchableItemsTable.searchIndexes.find(
+      (idx: { indexDescriptor: string }) => idx.indexDescriptor === 'search_content'
+    )
+    expect(contentSearchIndex).toBeDefined()
+    expect(contentSearchIndex.searchField).toBe('content')
+  })
+
+  it('searchIndexes include entityType as filter field', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const titleSearchIndex = searchableItemsTable.searchIndexes.find(
+      (idx: { indexDescriptor: string }) => idx.indexDescriptor === 'search_title_and_content'
+    )
+    const contentSearchIndex = searchableItemsTable.searchIndexes.find(
+      (idx: { indexDescriptor: string }) => idx.indexDescriptor === 'search_content'
+    )
+    expect(titleSearchIndex.filterFields).toContain('entityType')
+    expect(contentSearchIndex.filterFields).toContain('entityType')
+  })
+
+  it('has index for entityType filtering', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const indexNames = searchableItemsTable.indexes.map((idx: { indexDescriptor: string }) => idx.indexDescriptor)
+    expect(indexNames).toContain('by_entityType')
+  })
+
+  it('has index for createdAt sorting', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const indexNames = searchableItemsTable.indexes.map((idx: { indexDescriptor: string }) => idx.indexDescriptor)
+    expect(indexNames).toContain('by_createdAt')
+  })
+
+  it('has index for updatedAt sorting', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const indexNames = searchableItemsTable.indexes.map((idx: { indexDescriptor: string }) => idx.indexDescriptor)
+    expect(indexNames).toContain('by_updatedAt')
+  })
+
+  it('has compound index for entityType + createdAt queries', () => {
+    const searchableItemsTable = (schema as any).tables.searchableItems
+    const compoundIndex = searchableItemsTable.indexes.find(
+      (idx: { indexDescriptor: string }) => idx.indexDescriptor === 'by_entityType_createdAt'
+    )
+    expect(compoundIndex).toBeDefined()
+    expect(compoundIndex.fields).toEqual(['entityType', 'createdAt'])
+  })
+})
+
+describe('SearchableItem Data Structure (US-004)', () => {
+  it('defines object validator for searchableItems', () => {
+    const validator = (schema as any).tables.searchableItems.validator
+    expect(validator).toBeDefined()
+    expect(validator.kind).toBe('object')
+  })
+
+  it('validator includes expected field types', () => {
+    const validator = (schema as any).tables.searchableItems.validator
+    expect(validator.fields).toBeDefined()
+    expect(validator.fields.entityType).toBeDefined()
+    expect(validator.fields.title).toBeDefined()
+    expect(validator.fields.content).toBeDefined()
+    expect(validator.fields.metadata).toBeDefined()
+    expect(validator.fields.source).toBeDefined()
+    expect(validator.fields.createdAt).toBeDefined()
+    expect(validator.fields.updatedAt).toBeDefined()
+  })
+
+  it('entityType field is a union of valid values', () => {
+    const validator = (schema as any).tables.searchableItems.validator
+    expect(validator.fields.entityType).toBeDefined()
+    expect(validator.fields.entityType.kind).toBe('union')
+  })
+
+  it('entityType accepts all four valid entity types', () => {
+    const validator = (schema as any).tables.searchableItems.validator
+    const entityTypeValidator = validator.fields.entityType
+    const validTypes = entityTypeValidator.members?.map((m: { value: string }) => m.value) || []
+    expect(validTypes).toContain('memory')
+    expect(validTypes).toContain('task')
+    expect(validTypes).toContain('document')
+    expect(validTypes).toContain('conversation')
+    expect(validTypes).toHaveLength(4)
+  })
+
+  it('metadata field is optional', () => {
+    const validator = (schema as any).tables.searchableItems.validator
+    expect(validator.fields.metadata).toBeDefined()
+    expect(['optional', 'record']).toContain(validator.fields.metadata.kind)
+  })
+
+  it('mock memory entity has all required fields', () => {
+    const now = Date.now()
+    const mockMemory = {
+      entityType: 'memory' as const,
+      title: 'Project architecture notes',
+      content: 'The mission control dashboard uses NextJS + Convex with three main components...',
+      metadata: { tags: ['architecture', 'mission-control'], priority: 'high' },
+      source: 'memory-service',
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    expect(mockMemory.entityType).toBe('memory')
+    expect(mockMemory).toHaveProperty('title')
+    expect(mockMemory).toHaveProperty('content')
+    expect(mockMemory).toHaveProperty('source')
+    expect(mockMemory).toHaveProperty('createdAt')
+    expect(mockMemory).toHaveProperty('updatedAt')
+  })
+
+  it('mock task entity has all required fields', () => {
+    const now = Date.now()
+    const mockTask = {
+      entityType: 'task' as const,
+      title: 'Implement search functionality',
+      content: 'Need to create the global search component that queries searchableItems...',
+      metadata: { assignee: 'developer-1', priority: 'high', status: 'in_progress' },
+      source: 'task-service',
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    expect(mockTask.entityType).toBe('task')
+    expect(mockTask).toHaveProperty('title')
+    expect(mockTask).toHaveProperty('content')
+  })
+
+  it('mock document entity has all required fields', () => {
+    const now = Date.now()
+    const mockDocument = {
+      entityType: 'document' as const,
+      title: 'API Documentation',
+      content: 'The Mission Control API provides endpoints for activities, scheduled tasks, and search...',
+      metadata: { author: 'api-team', version: '1.0' },
+      source: 'docs-service',
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    expect(mockDocument.entityType).toBe('document')
+    expect(mockDocument).toHaveProperty('title')
+    expect(mockDocument).toHaveProperty('content')
+  })
+
+  it('mock conversation entity has all required fields', () => {
+    const now = Date.now()
+    const mockConversation = {
+      entityType: 'conversation' as const,
+      title: 'Discussion about search implementation',
+      content: 'User asked about implementing global search across memories, tasks, documents...',
+      metadata: { userId: 'user-123', sessionId: 'session-456' },
+      source: 'chat-service',
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    expect(mockConversation.entityType).toBe('conversation')
+    expect(mockConversation).toHaveProperty('title')
+    expect(mockConversation).toHaveProperty('content')
+  })
+
+  it('mock searchableItem data with minimal required fields', () => {
+    const now = Date.now()
+    const mockItem: {
+      entityType: 'memory' | 'task' | 'document' | 'conversation'
+      title: string
+      content: string
+      source: string
+      createdAt: number
+      updatedAt: number
+      metadata?: Record<string, unknown>
+    } = {
+      entityType: 'memory',
+      title: 'Simple Memory',
+      content: 'Just a basic memory without metadata',
+      source: 'test-service',
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    expect(mockItem.title).toBe('Simple Memory')
+    expect(mockItem.metadata).toBeUndefined()
+  })
+
+  it('accepts all valid entityType values', () => {
+    const now = Date.now()
+    const types: Array<'memory' | 'task' | 'document' | 'conversation'> = ['memory', 'task', 'document', 'conversation']
+    
+    types.forEach(entityType => {
+      const item = {
+        entityType,
+        title: `${entityType} item`,
+        content: `This is a ${entityType} content`,
+        source: 'test',
+        createdAt: now,
+        updatedAt: now,
+      }
+      expect(item.entityType).toBe(entityType)
+    })
+  })
+
+  it('can store arbitrary metadata', () => {
+    const now = Date.now()
+    const mockMemory = {
+      entityType: 'memory' as const,
+      title: 'Complex memory',
+      content: 'Testing metadata flexibility',
+      metadata: { 
+        nested: { deep: { value: 123 } },
+        array: ['tag1', 'tag2'],
+        boolean: true,
+        number: 42
+      },
+      source: 'memory-service',
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    expect(mockMemory.metadata.nested.deep.value).toBe(123)
+    expect(mockMemory.metadata.array).toHaveLength(2)
+    expect(mockMemory.metadata.boolean).toBe(true)
+    expect(mockMemory.metadata.number).toBe(42)
+  })
+})

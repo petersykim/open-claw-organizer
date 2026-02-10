@@ -35,3 +35,14 @@ Started: 2026-02-09T21:02:00-06:00
 - **Files changed:** convex/schema.ts, convex/__tests__/schema.test.ts
 - **Learnings:** Convex schema indexes are arrays with descriptor objects, not objects keyed by name
 ---
+
+## 2026-02-09 21:26 - US-003: Define Convex schema for Scheduled Tasks (Calendar)
+- Extended `convex/schema.ts` with scheduledTasks table
+- Fields: title, description (optional), scheduledAt, durationMinutes (optional), recurrenceRule (optional), status (union: 'pending' | 'completed' | 'cancelled'), source, createdAt, updatedAt
+- Added indexes: by_scheduledAt, by_status, by_scheduledAt_status
+- Added 18 new tests for scheduledTasks schema
+- All 18 scheduledTasks tests pass (36 total tests across schema)
+- Typecheck passes
+- **Files changed:** convex/schema.ts, convex/__tests__/schema.test.ts, progress.txt
+- **Learnings:** Convex uses 'float64' internally for number validators; union types use 'union' kind with member literals
+---
