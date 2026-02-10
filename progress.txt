@@ -12,6 +12,7 @@ Started: 2026-02-09T21:02:00-06:00
 - Run both NextJS and Convex dev servers with `npm run dev` using concurrently
 - Convex schema indexes are stored as an array with `indexDescriptor` and `fields` properties
 - Use `as any` when accessing private Convex schema properties in tests
+- Convex searchIndex requires both searchField and filterFields; can define multiple search indexes
 
 ---
 
@@ -45,4 +46,16 @@ Started: 2026-02-09T21:02:00-06:00
 - Typecheck passes
 - **Files changed:** convex/schema.ts, convex/__tests__/schema.test.ts, progress.txt
 - **Learnings:** Convex uses 'float64' internally for number validators; union types use 'union' kind with member literals
+---
+
+## 2026-02-09 21:58 - US-004: Define Convex schema for Searchable Entities
+- Created `searchableItems` table in `convex/schema.ts`
+- Fields: entityType (union of 'memory' | 'task' | 'document' | 'conversation'), title, content, metadata (optional), source, createdAt, updatedAt
+- Added searchIndexes for title and content fields with entityType as filter field
+- Added indexes: by_entityType, by_createdAt, by_updatedAt, by_entityType_createdAt (compound)
+- Created 20 new tests for searchableItems schema
+- All 56 schema tests pass (61 total tests)
+- Typecheck passes
+- **Files changed:** convex/schema.ts, convex/__tests__/schema.test.ts, progress.txt
+- **Learnings:** Convex searchIndex requires both searchField and filterFields; can define multiple search indexes on different fields; searchIndexes are stored separately from regular indexes in the schema structure
 ---
