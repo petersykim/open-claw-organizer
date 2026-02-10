@@ -1,0 +1,91 @@
+# Progress Log
+Run: 13b3d133-e82e-4a8d-91d3-fa774e4af489
+Task: Create OpenClaw Mission Control dashboard
+Started: 2026-02-09T21:02:00-06:00
+
+## Codebase Patterns
+- Test runner: Vitest with jsdom environment
+- Tests located in `__tests__/` folders alongside components
+- TypeScript strict mode enabled
+- Convex functions go in `convex/` directory
+- Import alias `@/` maps to `src/`
+- Run both NextJS and Convex dev servers with `npm run dev` using concurrently
+- Convex schema indexes are stored as an array with `indexDescriptor` and `fields` properties
+- Use `as any` when accessing private Convex schema properties in tests
+- Convex searchIndex requires both searchField and filterFields; can define multiple search indexes
+
+---
+
+## 2026-02-10 04:30 - Story: Create Convex queries and mutations for Scheduled Tasks
+- Created convex/scheduledTasks.ts with 6 functions:
+  - getScheduledTasks(limit, cursor?, status?, startDate?, endDate?) - paginated query with status filter and date range
+  - getTasksByStatus(status, limit) - query filtered by status
+  - getUpcomingTasks(limit, hoursAhead?) - get pending tasks scheduled for future
+  - createScheduledTask(args) - mutation to create scheduled task
+  - updateScheduledTask(id, args) - mutation with status changes and updatedAt
+  - deleteScheduledTask(id) - hard delete mutation
+- Created comprehensive tests in convex/__tests__/scheduledTasks.test.ts (55 tests)
+- All 55 scheduled task tests pass, typecheck passes
+- Uses same stub pattern as activities.ts with __definition validators
+- **Files changed:** convex/scheduledTasks.ts, convex/__tests__/scheduledTasks.test.ts
+- **Learnings:** Convex mutation handlers validate status values and date ranges; stub pattern works well for testing without _generated types
+
+---
+
+## 2026-02-09 22:08 - US-005: Create Convex queries and mutations for Activity Feed
+- Created convex/activities.ts with 4 functions:
+  - getRecentActivities(limit, cursor?) - paginated query with descending timestamp order
+  - getActivitiesByType(actionType, limit) - filtered query by action type
+  - createActivity(args) - mutation with auto-generated createdAt and optional timestamp
+  - deleteActivity(id) - hard delete mutation
+- Created comprehensive tests in convex/__tests__/activities.test.ts (31 tests)
+- Tests validate function structure, arguments, return types, and data patterns
+- Used stub implementation pattern without Convex _generated/ types (requires login)
+- All 92 tests pass, typecheck passes
+- **Files changed:** convex/activities.ts, convex/__tests__/activities.test.ts
+- **Learnings:** Convex functions can be created as stubs before _generated types are available; __definition property pattern allows testing function validators without execution
+---
+
+## 2026-02-09 21:05 - US-001: Initialize NextJS project with Convex
+- Created NextJS project with TypeScript, Tailwind, ESLint
+- Installed and configured Convex
+- Set up Vitest for testing
+- Created Hello World page at `/`
+- Added concurrently to run NextJS + Convex dev servers together
+- **Files changed:** 20 files including package.json, tsconfig.json, page.tsx, vitest.config.ts
+- **Learnings:** Convex requires login to generate _generated/ types, so schema.ts is ready but actual Convex functions require running `convex dev` after login
+---
+
+## 2026-02-09 21:18 - US-002: Define Convex schema for Activity Feed
+- Created `convex/schema.ts` with activities table
+- Fields: actionType, description, source, metadata (optional), timestamp, createdAt
+- Added indexes: by_timestamp, by_actionType
+- Created comprehensive tests in `convex/__tests__/schema.test.ts`
+- All 13 schema tests pass
+- Typecheck passes
+- **Files changed:** convex/schema.ts, convex/__tests__/schema.test.ts
+- **Learnings:** Convex schema indexes are arrays with descriptor objects, not objects keyed by name
+---
+
+## 2026-02-09 21:26 - US-003: Define Convex schema for Scheduled Tasks (Calendar)
+- Extended `convex/schema.ts` with scheduledTasks table
+- Fields: title, description (optional), scheduledAt, durationMinutes (optional), recurrenceRule (optional), status (union: 'pending' | 'completed' | 'cancelled'), source, createdAt, updatedAt
+- Added indexes: by_scheduledAt, by_status, by_scheduledAt_status
+- Added 18 new tests for scheduledTasks schema
+- All 18 scheduledTasks tests pass (36 total tests across schema)
+- Typecheck passes
+- **Files changed:** convex/schema.ts, convex/__tests__/schema.test.ts, progress.txt
+- **Learnings:** Convex uses 'float64' internally for number validators; union types use 'union' kind with member literals
+---
+
+## 2026-02-09 21:58 - US-004: Define Convex schema for Searchable Entities
+- Created `searchableItems` table in `convex/schema.ts`
+- Fields: entityType (union of 'memory' | 'task' | 'document' | 'conversation'), title, content, metadata (optional), source, createdAt, updatedAt
+- Added searchIndexes for title and content fields with entityType as filter field
+- Added indexes: by_entityType, by_createdAt, by_updatedAt, by_entityType_createdAt (compound)
+- Created 20 new tests for searchableItems schema
+- All 56 schema tests pass (61 total tests)
+- Typecheck passes
+- **Files changed:** convex/schema.ts, convex/__tests__/schema.test.ts, progress.txt
+- **Learnings:** Convex searchIndex requires both searchField and filterFields; can define multiple search indexes on different fields; searchIndexes are stored separately from regular indexes in the schema structure
+---
